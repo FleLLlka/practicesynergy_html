@@ -2,8 +2,9 @@
 # -*- coding: utf-8 -*-
 
 """
-Программа для генерации HTML-страницы с информацией об Университете «Синергия»
+Программа для генерации интерактивной HTML-страницы с информацией об Университете «Синергия»
 Кейс-задача № 5
+При клике на шрифт он применяется ко всей странице
 """
 
 import os
@@ -88,19 +89,15 @@ def generate_font_links(fonts):
     links = []
     for font in fonts:
         family = font['family'].replace(' ', '+')
-        # Для каждого шрифта добавляем link
         links.append(
             f'    <link href="https://fonts.googleapis.com/css2?family={family}:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">'
         )
-    # Удаляем дубликаты (если одинаковые шрифты)
     return '\n'.join(sorted(set(links)))
 
 
-def generate_css(fonts):
+def generate_css():
     """Генерирует CSS-стили для страницы"""
-    
-    # Базовые стили
-    css = """
+    return """
         /* ====================================================
            ОБЩИЕ СТИЛИ
            ==================================================== */
@@ -115,6 +112,7 @@ def generate_css(fonts):
             min-height: 100vh;
             padding: 40px 20px;
             font-family: 'Roboto', sans-serif;
+            transition: font-family 0.3s ease;
         }
 
         .container {
@@ -124,6 +122,7 @@ def generate_css(fonts):
             border-radius: 20px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
             padding: 50px 60px;
+            transition: font-family 0.3s ease;
         }
 
         /* ====================================================
@@ -137,11 +136,11 @@ def generate_css(fonts):
         }
 
         .header .organization-name {
-            font-family: 'Roboto', sans-serif;
             font-weight: 900;
             font-size: 36px;
             color: #1a237e;
             letter-spacing: 1px;
+            transition: font-family 0.3s ease;
         }
 
         .header .organization-name span {
@@ -149,12 +148,12 @@ def generate_css(fonts):
         }
 
         .header .subtitle {
-            font-family: 'Roboto', sans-serif;
             font-weight: 300;
             font-size: 16px;
             color: #666;
             margin-top: 8px;
             letter-spacing: 2px;
+            transition: font-family 0.3s ease;
         }
 
         /* ====================================================
@@ -172,7 +171,7 @@ def generate_css(fonts):
             border-radius: 12px;
             padding: 18px 24px;
             border-left: 4px solid #1a237e;
-            transition: transform 0.2s, box-shadow 0.2s;
+            transition: transform 0.2s, box-shadow 0.2s, font-family 0.3s ease;
         }
 
         .info-card:hover {
@@ -181,21 +180,21 @@ def generate_css(fonts):
         }
 
         .info-card .label {
-            font-family: 'Roboto', sans-serif;
             font-weight: 600;
             font-size: 12px;
             color: #1a237e;
             text-transform: uppercase;
             letter-spacing: 0.8px;
             margin-bottom: 5px;
+            transition: font-family 0.3s ease;
         }
 
         .info-card .value {
-            font-family: 'Roboto', sans-serif;
             font-weight: 400;
             font-size: 15px;
             color: #333;
             line-height: 1.6;
+            transition: font-family 0.3s ease;
         }
 
         .info-card .value a {
@@ -224,11 +223,17 @@ def generate_css(fonts):
         }
 
         .fonts-section h2 {
-            font-family: 'Roboto', sans-serif;
             font-weight: 500;
             font-size: 20px;
             color: #333;
             margin-bottom: 20px;
+            transition: font-family 0.3s ease;
+        }
+
+        .fonts-section h2 .hint {
+            font-size: 14px;
+            font-weight: 300;
+            color: #999;
         }
 
         .font-grid {
@@ -241,13 +246,22 @@ def generate_css(fonts):
             background: white;
             border-radius: 10px;
             padding: 14px 20px;
-            border: 1px solid #e8e8e8;
-            transition: border-color 0.2s, box-shadow 0.2s;
+            border: 2px solid #e8e8e8;
+            cursor: pointer;
+            transition: border-color 0.3s, box-shadow 0.3s, transform 0.2s, background 0.3s;
+            position: relative;
         }
 
         .font-item:hover {
             border-color: #1a237e;
-            box-shadow: 0 2px 10px rgba(26, 35, 126, 0.1);
+            box-shadow: 0 4px 15px rgba(26, 35, 126, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .font-item.active {
+            border-color: #1a237e;
+            background: #e8eaf6;
+            box-shadow: 0 4px 15px rgba(26, 35, 126, 0.2);
         }
 
         .font-item .label {
@@ -257,24 +271,88 @@ def generate_css(fonts):
             text-transform: uppercase;
             letter-spacing: 0.5px;
             margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .font-item .label .active-badge {
+            display: none;
+            background: #1a237e;
+            color: white;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .font-item.active .label .active-badge {
+            display: inline-block;
         }
 
         .font-item .sample {
             font-size: 20px;
             color: #222;
+            transition: font-family 0.3s ease;
         }
-"""
-    
-    # Добавляем CSS-классы для каждого шрифта
-    for font in fonts:
-        css += f"""
-        .{font['css_class']} .sample {{
-            font-family: '{font['family']}', {font['type']};
-        }}
-"""
-    
-    # Добавляем адаптивные стили
-    css += """
+
+        /* ----- Классы для демонстрации шрифтов в карточках ----- */
+        .font-official .sample { font-family: 'Roboto', sans-serif; }
+        .font-montserrat .sample { font-family: 'Montserrat', sans-serif; }
+        .font-opensans .sample { font-family: 'Open Sans', sans-serif; }
+        .font-lora .sample { font-family: 'Lora', serif; }
+        .font-playfair .sample { font-family: 'Playfair Display', serif; }
+        .font-comfortaa .sample { font-family: 'Comfortaa', sans-serif; }
+
+        /* ====================================================
+           ИНДИКАТОР ТЕКУЩЕГО ШРИФТА
+           ==================================================== */
+        .current-font-indicator {
+            text-align: center;
+            padding: 12px;
+            margin-bottom: 20px;
+            background: #e8eaf6;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #1a237e;
+            transition: font-family 0.3s ease;
+        }
+
+        .current-font-indicator strong {
+            font-weight: 700;
+        }
+
+        .current-font-indicator .font-name {
+            font-weight: 700;
+            color: #e53935;
+        }
+
+        /* ====================================================
+           ФУТЕР
+           ==================================================== */
+        .footer {
+            margin-top: 40px;
+            padding-top: 25px;
+            border-top: 2px solid #e8eaf6;
+            text-align: center;
+            font-size: 13px;
+            color: #999;
+            letter-spacing: 0.5px;
+            transition: font-family 0.3s ease;
+        }
+
+        .footer .badge {
+            display: inline-block;
+            background: #1a237e;
+            color: white;
+            padding: 4px 16px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
         /* ====================================================
            АДАПТИВНОСТЬ
            ==================================================== */
@@ -292,31 +370,103 @@ def generate_css(fonts):
                 font-size: 26px;
             }
         }
-
-        .footer {
-            margin-top: 40px;
-            padding-top: 25px;
-            border-top: 2px solid #e8eaf6;
-            text-align: center;
-            font-family: 'Roboto', sans-serif;
-            font-size: 13px;
-            color: #999;
-            letter-spacing: 0.5px;
-        }
-
-        .footer .badge {
-            display: inline-block;
-            background: #1a237e;
-            color: white;
-            padding: 4px 16px;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 500;
-            letter-spacing: 0.5px;
-        }
     """
+
+
+def generate_javascript(fonts):
+    """Генерирует JavaScript для смены шрифтов при клике"""
     
-    return css
+    # Создаем массив объектов со шрифтами
+    fonts_json = []
+    for font in fonts:
+        fonts_json.append({
+            'id': font['id'],
+            'name': font['name'],
+            'family': font['family'],
+            'type': font['type'],
+            'isOfficial': font.get('is_official', False)
+        })
+    
+    # Преобразуем в JSON строку
+    import json
+    fonts_json_str = json.dumps(fonts_json, ensure_ascii=False)
+    
+    return f"""
+    <script>
+        // Данные о шрифтах
+        const fonts = {fonts_json_str};
+        
+        // Текущий активный шрифт
+        let currentFont = fonts[0]; // По умолчанию официальный
+        
+        // Функция для применения шрифта ко всей странице
+        function applyFont(font) {{
+            // Обновляем текущий шрифт
+            currentFont = font;
+            
+            // Применяем шрифт ко всем элементам на странице
+            const elements = document.querySelectorAll('body, .container, .organization-name, .subtitle, .info-card, .info-card .label, .info-card .value, .fonts-section h2, .footer, .current-font-indicator');
+            elements.forEach(el => {{
+                el.style.fontFamily = `'${{font.family}}', ${{font.type}}`;
+            }});
+            
+            // Обновляем индикатор текущего шрифта
+            const indicator = document.getElementById('currentFontIndicator');
+            if (indicator) {{
+                const nameSpan = indicator.querySelector('.font-name');
+                if (nameSpan) {{
+                    nameSpan.textContent = font.name;
+                }}
+            }}
+            
+            // Обновляем активные классы у карточек шрифтов
+            document.querySelectorAll('.font-item').forEach(item => {{
+                item.classList.remove('active');
+                const fontId = item.getAttribute('data-font-id');
+                if (fontId === font.id) {{
+                    item.classList.add('active');
+                }}
+            }});
+        }}
+        
+        // Функция для восстановления официального шрифта
+        function resetToOfficial() {{
+            const official = fonts.find(f => f.isOfficial === true);
+            if (official) {{
+                applyFont(official);
+            }}
+        }}
+        
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {{
+            // Находим официальный шрифт
+            const official = fonts.find(f => f.isOfficial === true);
+            if (official) {{
+                applyFont(official);
+            }}
+            
+            // Добавляем обработчики кликов на карточки шрифтов
+            document.querySelectorAll('.font-item').forEach(item => {{
+                item.addEventListener('click', function() {{
+                    const fontId = this.getAttribute('data-font-id');
+                    const font = fonts.find(f => f.id === fontId);
+                    if (font) {{
+                        applyFont(font);
+                    }}
+                }});
+                
+                // Добавляем стиль курсора
+                item.style.cursor = 'pointer';
+            }});
+            
+            // Добавляем обработчик для кнопки сброса
+            const resetBtn = document.getElementById('resetFontBtn');
+            if (resetBtn) {{
+                resetBtn.addEventListener('click', resetToOfficial);
+            }}
+        }});
+    </script>
+    """
 
 
 def generate_info_cards(data):
@@ -349,9 +499,13 @@ def generate_font_items(fonts):
     html = ''
     for font in fonts:
         star = '⭐ ' if font.get('is_official', False) else ''
+        is_official = font.get('is_official', False)
         html += f"""
-                <div class="font-item {font['css_class']}">
-                    <div class="label">{star}{font['name']}</div>
+                <div class="font-item {font['css_class']}" data-font-id="{font['id']}" data-font-family="{font['family']}" data-font-type="{font['type']}">
+                    <div class="label">
+                        <span>{star}{font['name']}</span>
+                        <span class="active-badge">✓ Активен</span>
+                    </div>
                     <div class="sample">Синергия — университет будущего</div>
                 </div>"""
     
@@ -362,9 +516,10 @@ def generate_html(data, fonts):
     """Генерирует полную HTML-страницу"""
     
     font_links = generate_font_links(fonts)
-    css_styles = generate_css(fonts)
+    css_styles = generate_css()
     info_cards = generate_info_cards(data)
     font_items = generate_font_items(fonts)
+    javascript = generate_javascript(fonts)
     current_year = datetime.now().year
     
     html = f"""<!DOCTYPE html>
@@ -394,6 +549,27 @@ def generate_html(data, fonts):
         </div>
 
         <!-- ====================================================
+             ИНДИКАТОР ТЕКУЩЕГО ШРИФТА
+             ==================================================== -->
+        <div class="current-font-indicator" id="currentFontIndicator">
+            🔤 Текущий шрифт: <strong class="font-name">Официальный шрифт (Roboto)</strong>
+            <span style="margin-left: 15px;">
+                <button id="resetFontBtn" style="
+                    background: #1a237e;
+                    color: white;
+                    border: none;
+                    padding: 4px 16px;
+                    border-radius: 12px;
+                    cursor: pointer;
+                    font-size: 12px;
+                    transition: background 0.3s;
+                " onmouseover="this.style.background='#e53935'" onmouseout="this.style.background='#1a237e'">
+                    🔄 Сбросить
+                </button>
+            </span>
+        </div>
+
+        <!-- ====================================================
              ИНФОРМАЦИЯ ОБ ОРГАНИЗАЦИИ
              ==================================================== -->
         <div class="info-grid">
@@ -401,10 +577,13 @@ def generate_html(data, fonts):
         </div>
 
         <!-- ====================================================
-             ДЕМОНСТРАЦИЯ ШРИФТОВ
+             ДЕМОНСТРАЦИЯ ШРИФТОВ (КЛИКАБЕЛЬНЫЕ КАРТОЧКИ)
              ==================================================== -->
         <div class="fonts-section">
-            <h2>🎨 Демонстрация шрифтов</h2>
+            <h2>
+                🎨 Демонстрация шрифтов
+                <span class="hint">(нажмите на любой шрифт, чтобы применить его ко всей странице)</span>
+            </h2>
             <div class="font-grid">
 {font_items}
             </div>
@@ -419,6 +598,11 @@ def generate_html(data, fonts):
             © {current_year} {data['short_name']} • Все права защищены
         </div>
     </div>
+
+    <!-- ====================================================
+         JAVASCRIPT ДЛЯ СМЕНЫ ШРИФТОВ
+         ==================================================== -->
+{javascript}
 </body>
 </html>"""
     
@@ -429,8 +613,14 @@ def main():
     """Основная функция программы"""
     
     print("=" * 60)
-    print("ГЕНЕРАТОР HTML-СТРАНИЦЫ ДЛЯ КЕЙСА №5")
+    print("ГЕНЕРАТОР ИНТЕРАКТИВНОЙ HTML-СТРАНИЦЫ ДЛЯ КЕЙСА №5")
     print("=" * 60)
+    print()
+    print("📌 Особенности:")
+    print("   • При клике на шрифт он применяется ко всей странице")
+    print("   • Текущий шрифт отображается в индикаторе")
+    print("   • Активная карточка подсвечивается")
+    print("   • Кнопка 'Сбросить' возвращает официальный шрифт")
     print()
     
     # Получаем данные
@@ -471,7 +661,12 @@ def main():
     print("🌐 Чтобы открыть страницу в браузере:")
     print(f"   - Дважды кликните на файл {output_file}")
     print(f"   - Или выполните: start {output_file} (Windows)")
-    print(f"   - Или выполните: open {output_file} (macOS)")
+    print()
+    print("📊 Интерактивные функции:")
+    print("   • Нажмите на любую карточку шрифта → шрифт меняется на всей странице")
+    print("   • Активная карточка подсвечивается синим")
+    print("   • Кнопка 'Сбросить' → возвращает официальный шрифт")
+    print("   • Вверху отображается текущий шрифт")
     print()
     print("📊 Информация о шрифтах:")
     print(f"   • Официальный шрифт: {fonts[0]['family']}")
